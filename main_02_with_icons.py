@@ -1,9 +1,10 @@
 # main.py
-from load_forecast import load_forecast
+from load_forecast import latest_forecast_file, load_forecast
 from process_temperature import summarize_daily_temps
 from process_weather import summarize_daily_weather
 
-filename = "forecast_columbus_us_20250624_154343.json"
+filename = latest_forecast_file()
+print(f"Using saved forecast: {filename}")
 data = load_forecast(filename)
 
 temps = summarize_daily_temps(data)

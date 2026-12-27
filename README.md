@@ -54,9 +54,7 @@ Run these from the repo folder.
 uv run get_forecast.py
 ```
 
-> **Note:** this script also prints the request URL, which contains your API key. Remove that line before sharing the output.
-
-Example output, after the URL line:
+Example output:
 
 ```text
 Weather forecast for Columbus,US (next 5 days):
@@ -76,7 +74,7 @@ Each line is the 12:00 UTC forecast for that day.
 uv run get_forecast_out_json.py
 ```
 
-This saves the full forecast to a file named like `forecast_columbus_us_20250624_154343.json`. It does not print your API key.
+This saves the full forecast to a file named like `forecast_columbus_us_20250624_154343.json`.
 
 ### Use a different city
 
@@ -90,16 +88,10 @@ To change it for every run, add a line such as `CITY=London,GB` to `.env`.
 
 ### Make a daily summary (Markdown and HTML)
 
-`main.py` averages each day's temperatures from a saved JSON file. It doesn't download anything, and it always reads `forecast_columbus_us_20250624_154343.json`, which is not in the repo. So save a new forecast first:
+`main.py` averages each day's temperatures from a saved JSON file. It doesn't download anything; it uses the newest `forecast_*.json` in the folder. So save a new forecast first:
 
 ```bash
 uv run get_forecast_out_json.py
-```
-
-Copy the newest saved forecast to the name `main.py` expects:
-
-```bash
-cp "$(ls -t forecast_*.json | head -n 1)" forecast_columbus_us_20250624_154343.json
 ```
 
 Then make the summary:
@@ -116,7 +108,7 @@ This prints the summary and writes `forecast_summary.md` and `forecast_summary.h
 | --- | --- |
 | `Invalid API key` | The key in `.env` is missing or wrong, or it is new and not active yet. |
 | `city not found` | Check the spelling and use the `City,CountryCode` format. |
-| `FileNotFoundError: ... forecast_columbus_us_20250624_154343.json` | Run the first two commands under "Make a daily summary" before `main.py`. |
+| `No saved forecast found` | Run `uv run get_forecast_out_json.py` before `main.py`. |
 
 ## Files
 
@@ -124,7 +116,7 @@ This prints the summary and writes `forecast_summary.md` and `forecast_summary.h
 | --- | --- |
 | `get_forecast.py` | Downloads and prints the forecast. |
 | `get_forecast_out_json.py` | Same, and saves the full JSON. |
-| `main.py` | Summarizes a saved JSON file; exports Markdown and HTML. |
+| `main.py` | Summarizes the newest saved JSON file; exports Markdown and HTML. |
 | `main_01.py`, `main_02_with_icons.py` | Earlier versions of `main.py`; they only print. |
 | `load_forecast.py`, `process_*.py`, `export_*.py` | Helpers used by `main.py`. |
 
