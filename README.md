@@ -2,7 +2,21 @@
 
 Small Python scripts that use `requests` to get the next 5 days of weather from the [OpenWeatherMap 5-day / 3-hour forecast API](https://openweathermap.org/forecast5). Dependencies are managed with [uv](https://docs.astral.sh/uv/).
 
-The commands below are for Bash (Linux, macOS or WSL).
+## Quick command
+
+After the one-time setup below, this gets a fresh forecast and makes the daily summary:
+
+```bash
+cd ~/REPOSITORIES/python-requests-weather && uv run get_forecast_out_json.py && uv run main.py
+```
+
+The same in Fahrenheit:
+
+```bash
+cd ~/REPOSITORIES/python-requests-weather && uv run get_forecast_out_json.py --unit F && uv run main.py --unit F
+```
+
+These expect the repo in `~/REPOSITORIES`. All commands here are for Bash (Linux, macOS or WSL).
 
 ## Setup (one time)
 
@@ -21,7 +35,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 ### 3. Clone the repo
 
 ```bash
-git clone https://github.com/brucestull/python-requests-weather.git
+mkdir -p ~/REPOSITORIES && cd ~/REPOSITORIES && git clone https://github.com/brucestull/python-requests-weather.git
 ```
 
 ```bash
@@ -38,11 +52,26 @@ uv sync
 
 ### 5. Save your API key in `.env`
 
-This asks for the key without showing it on screen, then writes a new `.env` file. It replaces any `.env` already there. Git ignores `.env`, so the key is never committed.
+This asks for the key without showing it on screen, then adds it to `.env`. Git ignores `.env`, so the key is never committed.
 
 ```bash
-read -rsp "Paste your OpenWeatherMap API key, then press Enter: " KEY && printf 'OPEN_WEATHER_API_KEY=%s\n' "$KEY" > .env && unset KEY && echo && echo "Saved .env"
+read -rsp "Paste your OpenWeatherMap API key, then press Enter: " KEY && printf '\nOPEN_WEATHER_API_KEY=%s\n' "$KEY" >> .env && unset KEY && echo && echo "Saved .env"
 ```
+
+### 6. Save your location
+
+The app uses your exact latitude and longitude, so there is no city to look up. To copy them from [Google Maps](https://www.google.com/maps):
+
+- **Computer:** right-click your spot on the map, then click the two numbers at the top of the menu.
+- **Phone:** press and hold your spot, then copy the two numbers.
+
+Paste them when this asks:
+
+```bash
+read -rp "Paste your latitude, longitude, then press Enter: " LOC && printf '\nCOORDINATES="%s"\n' "$LOC" >> .env && unset LOC && echo "Saved location"
+```
+
+To move to a new location, run it again. The last one in `.env` is used. Your location stays in `.env`, which git ignores, and is sent only to OpenWeatherMap.
 
 ## Get the weather
 
@@ -57,7 +86,7 @@ uv run get_forecast.py
 Example output:
 
 ```text
-Weather forecast for Columbus,US (next 5 days):
+Weather forecast for Columbus, US:
 
 2025-06-23: 26.5°C, broken clouds
 2025-06-24: 28.1°C, light rain
@@ -66,7 +95,7 @@ Weather forecast for Columbus,US (next 5 days):
 2025-06-27: 25.8°C, moderate rain
 ```
 
-Each line is the 12:00 UTC forecast for that day.
+Each line is the 12:00 UTC forecast for that day. The place name is the one OpenWeatherMap gives for your coordinates.
 
 ### Print the forecast and save it as JSON
 
@@ -76,15 +105,33 @@ uv run get_forecast_out_json.py
 
 This saves the full forecast to a file named like `forecast_columbus_us_20250624_154343.json`.
 
-### Use a different city
+### Choose Celsius or Fahrenheit
 
-The default is `Columbus,US`. Set `CITY` as `City,CountryCode` for one run:
+Celsius is the default. Add `--unit F` for one run:
 
 ```bash
-CITY="London,GB" uv run get_forecast.py
+uv run get_forecast.py --unit F
 ```
 
-To change it for every run, add a line such as `CITY=London,GB` to `.env`.
+Always use Fahrenheit:
+
+```bash
+printf '\nTEMP_UNIT=F\n' >> .env
+```
+
+Go back to Celsius:
+
+```bash
+printf '\nTEMP_UNIT=C\n' >> .env
+```
+
+`--unit` works with `get_forecast.py`, `get_forecast_out_json.py` and `main.py`, and wins over `TEMP_UNIT`. Saved JSON files are always in Celsius, so any saved forecast can be shown in either unit.
+
+### Use a different location once
+
+```bash
+COORDINATES="51.5074, -0.1278" uv run get_forecast.py
+```
 
 ### Make a daily summary (Markdown and HTML)
 
@@ -107,7 +154,8 @@ This prints the summary and writes `forecast_summary.md` and `forecast_summary.h
 | Message | Meaning |
 | --- | --- |
 | `Invalid API key` | The key in `.env` is missing or wrong, or it is new and not active yet. |
-| `city not found` | Check the spelling and use the `City,CountryCode` format. |
+| `No location set` | Run the command in "Save your location". |
+| `COORDINATES must ...` | Save your location again. Use decimal numbers, latitude first. |
 | `No saved forecast found` | Run `uv run get_forecast_out_json.py` before `main.py`. |
 
 ## Files
@@ -117,7 +165,8 @@ This prints the summary and writes `forecast_summary.md` and `forecast_summary.h
 | `get_forecast.py` | Downloads and prints the forecast. |
 | `get_forecast_out_json.py` | Same, and saves the full JSON. |
 | `main.py` | Summarizes the newest saved JSON file; exports Markdown and HTML. |
-| `main_01.py`, `main_02_with_icons.py` | Earlier versions of `main.py`; they only print. |
+| `main_01.py`, `main_02_with_icons.py` | Earlier versions of `main.py`; they only print, always in Celsius. |
+| `weather_options.py` | Location, temperature unit and download code shared by the scripts. |
 | `load_forecast.py`, `process_*.py`, `export_*.py` | Helpers used by `main.py`. |
 
 ## Development

@@ -4,10 +4,12 @@ from process_temperature import summarize_daily_temps
 from process_weather import summarize_daily_weather
 from export_markdown import export_markdown
 from export_html import export_html
+from weather_options import convert_temp, get_unit
 
 HTML_FILENAME = "forecast_summary.html"
 MARKDOWN_FILENAME = "forecast_summary.md"
 
+unit = get_unit()
 filename = latest_forecast_file()
 print(f"Using saved forecast: {filename}")
 data = load_forecast(filename)
@@ -36,8 +38,8 @@ for date in sorted(temps.keys()):
     summary.append(
         {
             "date": date,
-            "temp": temps[date]["avg_temp"],
-            "feels_like": temps[date]["avg_feels_like"],
+            "temp": convert_temp(temps[date]["avg_temp"], unit),
+            "feels_like": convert_temp(temps[date]["avg_feels_like"], unit),
             "description": weather.get(date, "n/a"),
             "icon_url": f"https://openweathermap.org/img/wn/{icon}@2x.png",
         }
@@ -49,10 +51,10 @@ country = data["city"]["country"]
 print(f"\n📍 Forecast Summary for {city}, {country}:\n")
 for entry in summary:
     print(
-        f"{entry['date']}: {entry['temp']}°C (feels like {entry['feels_like']}°C), {entry['description']} — {entry['icon_url']}"  # noqa: E501
+        f"{entry['date']}: {entry['temp']}°{unit} (feels like {entry['feels_like']}°{unit}), {entry['description']} — {entry['icon_url']}"  # noqa: E501
     )
 
 # Export
-export_markdown(MARKDOWN_FILENAME, city, country, summary)
-export_html(HTML_FILENAME, city, country, summary)
+export_markdown(MARKDOWN_FILENAME, city, country, summary, unit)
+export_html(HTML_FILENAME, city, country, summary, unit)
 print(f"\n✅ Exported to '{HTML_FILENAME}' and '{MARKDOWN_FILENAME}'.\n")

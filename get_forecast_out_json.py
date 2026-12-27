@@ -1,20 +1,12 @@
-# get_forecast.py
-import os
+# get_forecast_out_json.py
 import json
-import requests
-from dotenv import load_dotenv
-from datetime import datetime
 import re
+from datetime import datetime
 
-load_dotenv()
-
-# Load API key and city
-API_KEY = os.getenv("OPEN_WEATHER_API_KEY")
-CITY = os.getenv("CITY", "Columbus,US")  # Use "City,CountryCode"
-URL = f"https://api.openweathermap.org/data/2.5/forecast?q={CITY}&appid={API_KEY}&units=metric"  # noqa: E501
+from weather_options import fetch_forecast, get_unit, print_noon_forecast
 
 
-# Slugify city name (e.g., Columbus,US -> columbus_us)
+# Slugify place name (e.g., Columbus,US -> columbus_us)
 def slugify_city(city):
     return re.sub(r"[^a-z0-9]+", "_", city.lower())
 
@@ -25,26 +17,13 @@ def forecast_filename(city):
     return f"forecast_{slugify_city(city)}_{timestamp}.json"
 
 
-# Send request
-response = requests.get(URL)
-data = response.json()
+unit = get_unit()
+data = fetch_forecast()
 
-if response.status_code == 200:
-    # Save the full data to file
-    filename = forecast_filename(CITY)
-    with open(filename, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2)
-    print(f"\n✅ Full forecast data saved to '{filename}'")
+# Save the full data to file (always in Celsius)
+filename = forecast_filename(f"{data['city']['name']},{data['city']['country']}")
+with open(filename, "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=2)
+print(f"\n✅ Full forecast data saved to '{filename}'\n")
 
-    # Print summary forecast
-    forecasts = data["list"]
-    print(f"\nWeather forecast for {CITY} (next 5 days):\n")
-    for forecast in forecasts:
-        if "12:00:00" in forecast["dt_txt"]:
-            date = forecast["dt_txt"].split()[0]
-            temp = forecast["main"]["temp"]
-            description = forecast["weather"][0]["description"]
-            print(f"{date}: {temp}°C, {description}")
-
-else:
-    print("❌ Error:", data.get("message", "Failed to retrieve data"))
+print_noon_forecast(data, unit)
