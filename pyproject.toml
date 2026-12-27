@@ -1,0 +1,17 @@
+[project]
+name = "python-requests-weather"
+version = "0.1.0"
+description = "Get a 5-day weather forecast from OpenWeatherMap with Python requests"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "python-dotenv>=1.1.1",
+    "requests>=2.32.4",
+]
+
+[dependency-groups]
+dev = [
+    "black>=25.1.0",
+    "flake8>=7.3.0",
+    "isort>=6.0.1",
+]
